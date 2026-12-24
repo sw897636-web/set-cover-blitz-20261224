@@ -128,29 +128,29 @@ def solve_one(U, masks):
             if not cands:
                 return False
             cands.sort(reverse=True)
+            restricted = [masks[idx] & unc for g, idx in cands]
             kept = []
             for pos, (g, idx) in enumerate(cands):
-                mi = masks[idx] & unc
-                dominated = False
-                for pos2, (g2, idx2) in enumerate(cands):
-                    if pos2 == pos:
-                        continue
-                    mj = masks[idx2] & unc
-                    if mi & ~mj == 0 and (mi != mj or pos2 < pos):
-                        dominated = True
+                mi = restricted[pos]
+                for pos2 in range(pos):
+                    if mi & ~restricted[pos2] == 0:
                         break
-                if not dominated:
+                else:
                     kept.append((g, idx))
             banned_prefix = banned
-            counts_prefix = counts
             for ci, (g, idx) in enumerate(kept):
-                if dfs(unc & ~masks[idx], k - 1, banned_prefix, counts_prefix):
+                if dfs(unc & ~masks[idx], k - 1, banned_prefix, counts):
+                    for _, j in kept[:ci]:
+                        for e in set_elems[j]:
+                            counts[e] += 1
                     return True
                 if ci + 1 < len(kept):
                     banned_prefix |= 1 << idx
-                    counts_prefix = counts_prefix[:]
                     for e in set_elems[idx]:
-                        counts_prefix[e] -= 1
+                        counts[e] -= 1
+            for _, j in kept[:-1]:
+                for e in set_elems[j]:
+                    counts[e] += 1
             return False
 
     for k in range(lb, ub):
